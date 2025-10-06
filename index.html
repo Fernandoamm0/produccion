@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <title>Registro de Producción</title>
+  <style>
+    body { font-family: Arial, sans-serif; margin: 20px; }
+    h1 { text-align: center; }
+    .contenedor { display: flex; gap: 20px; align-items: flex-start; }
+    form { flex: 2; background: #f4f4f4; padding: 20px; border-radius: 5px; }
+    .manual { 
+      flex: 1; 
+      background-color: #fff; 
+      border: 1px solid #ccc; 
+      padding: 15px; 
+      border-radius: 5px;
+    }
+    .manual img { max-width: 100%; margin-bottom: 10px; display: block; }
+    table { border-collapse: collapse; width: 100%; margin-top: 20px; }
+    table, th, td { border: 1px solid #ccc; padding: 8px; text-align: left; }
+    th { background: #f4f4f4; }
+    label { display: block; margin-bottom: 5px; font-weight: bold; }
+    select, input { display: block; width: 100%; margin-bottom: 5px; padding: 8px; border-radius: 4px; border: 1px solid #ccc; }
+    button { padding: 10px 20px; font-size: 16px; cursor: pointer; margin-top: 10px; }
+    .error { color: red; font-size: 13px; margin-bottom: 10px; display: none; }
+    #filtroIngeniero { margin-bottom: 10px; padding: 6px; }
+  </style>
+</head>
+<body>
+  <h1>Registro de Producción</h1>
+
+  <div class="contenedor">
+    <!-- Formulario -->
+    <form id="produccionForm">
+      <label>Ingeniero:</label>
+      <select name="ingeniero" id="ingeniero">
+        <option value="">Selecciona un ingeniero</option>
+        <option value="Aaron Alcala">Aaron Alcala</option>
+        <option value="Fernando Mora">Fernando Mora</option>
+        <option value="Jesus Pineda">Jesus Pineda</option>
+        <option value="Ricardo Beltran">Ricardo Beltran</option>
+      </select>
+      <div class="error" id="errorIngeniero">Por favor selecciona un ingeniero.</div>
+
+      <label>Número de parte:</label>
+      <input type="text" id="numeroParte" name="numeroParte">
+      <div class="error" id="errorNumeroParte">Por favor ingresa el número de parte.</div>
+
+      <label>Descripción:</label>
+      <input type="text" id="descripcion" name="descripcion">
+      <div class="error" id="errorDescripcion">Por favor ingresa la descripción del módulo.</div>
+
+      <label>Número de serie:</label>
+      <input type="text" id="numeroSerie" name="numeroSerie">
+      <div class="error" id="errorNumeroSerie">Por favor ingresa el número de serie.</div>
+
+      <button type="submit">Enviar</button>
+    </form>
+
+    <!-- Manual con logo -->
+    <div class="manual">
+      <img src="https://zieta18.com/wpimages/z18-logo-900x300.png" alt="Logo Zieta18">
+      <h2>Instrucciones para los técnicos</h2>
+      <ol>
+        <li>Selecciona tu nombre en el campo <strong>Ingeniero</strong>.</li>
+        <li>Ingresa el <strong>Número de parte</strong> correspondiente.</li>
+        <li>Escribe la <strong>Descripción</strong> del módulo.</li>
+        <li>Ingresa el <strong>Número de serie</strong> del módulo.</li>
+        <li>Presiona <strong>Enviar</strong> para registrar la producción.</li>
+        <li>El registro aparecerá de inmediato en la tabla de abajo.</li>
+        <li>Todos los datos se guardan automáticamente en Google Sheets.</li>
+      </ol>
+    </div>
+  </div>
+
+  <h2>Producción capturada</h2>
+
+  <label for="filtroIngeniero">Filtrar por ingeniero:</label>
+  <select id="filtroIngeniero">
+    <option value="">-- Todos --</option>
+    <option value="Aaron Alcala">Aaron Alcala</option>
+    <option value="Fernando Mora">Fernando Mora</option>
+    <option value="Jesus Pineda">Jesus Pineda</option>
+    <option value="Ricardo Beltran">Ricardo Beltran</option>
+  </select>
+
+  <table id="tablaProduccion">
+    <thead>
+      <tr>
+        <th>Fecha</th>
+        <th>Ingeniero</th>
+        <th>Número de parte</th>
+        <th>Descripción</th>
+        <th>Número de serie</th>
+      </tr>
+    </thead>
+    <tbody>
+      <!-- Los registros aparecerán aquí -->
+    </tbody>
+  </table>
+
+  <script>
+    const scriptURL = "https://script.google.com/macros/s/AKfycbzTv1OVONY9rIeWyBSyTYycyZ66afXJlWh1gk9f-O7K_49T7tMkSwwbKpAzdw9wPxPi9A/exec"; // Pega aquí la URL de tu Web App
+    const form = document.getElementById("produccionForm");
+    const tablaBody = document.getElementById("tablaProduccion").getElementsByTagName("tbody")[0];
+    const filtroIngeniero = document.getElementById("filtroIngeniero");
+
+    async function cargarRegistros(ingenieroFiltro = "") {
+      try {
+        let url = scriptURL;
+        if (ingenieroFiltro) url += `?ingeniero=${encodeURIComponent(ingenieroFiltro)}`;
+        const response = await fetch(url);
+        const data = await response.json();
+
+        tablaBody.innerHTML = "";
+        data.forEach(r => {
+          const row = tablaBody.insertRow();
+          row.insertCell(0).textContent = r.fecha;
+          row.insertCell(1).textContent = r.ingeniero;
+          row.insertCell(2).textContent = r.numeroParte;
+          row.insertCell(3).textContent = r.descripcion;
+          row.insertCell(4).textContent = r.numeroSerie;
+        });
+      } catch (err) {
+        console.error("Error al cargar registros:", err);
+      }
+    }
+
+    filtroIngeniero.addEventListener("change", () => cargarRegistros(filtroIngeniero.value));
+
+    form.addEventListener("submit", async e => {
+      e.preventDefault();
+      document.querySelectorAll('.error').forEach(el => el.style.display = 'none');
+
+      const ingeniero = document.getElementById("ingeniero").value.trim();
+      const numeroParte = document.getElementById("numeroParte").value.trim();
+      const descripcion = document.getElementById("descripcion").value.trim();
+      const numeroSerie = document.getElementById("numeroSerie").value.trim();
+
+      let valid = true;
+      if (!ingeniero) { document.getElementById("errorIngeniero").style.display = "block"; valid = false; }
+      if (!numeroParte) { document.getElementById("errorNumeroParte").style.display = "block"; valid = false; }
+      if (!descripcion) { document.getElementById("errorDescripcion").style.display = "block"; valid = false; }
+      if (!numeroSerie) { document.getElementById("errorNumeroSerie").style.display = "block"; valid = false; }
+      if (!valid) return;
+
+      const formData = new FormData(form);
+
+      try {
+        await fetch(scriptURL, { method: "POST", body: formData });
+        form.reset();
+        cargarRegistros(filtroIngeniero.value);
+      } catch (err) {
+        console.error("Error al guardar:", err);
+      }
+    });
+
+    // Cargar registros al iniciar
+    cargarRegistros();
+  </script>
+</body>
+</html>
